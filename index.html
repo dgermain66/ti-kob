@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="ht">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0B2C5A">
+<title>Ti Kòb — Egzèsis</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg">
+<link rel="apple-touch-icon" href="icon.svg">
+<style>
+:root{--ble:#0B2C5A;--dore:#F2B33D;--teal:#0E9AA7;--bg:#FFFBF2;--ink:#14243C;--line:#E2D9C7}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);padding:18px 16px 90px}
+h1{font-size:22px;margin:6px 0 2px;color:var(--ble)}
+.sub{font-size:13px;color:#5A6B82;margin-bottom:16px}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
+.lock{position:fixed;inset:0;background:var(--ble);color:#fff;display:flex;flex-direction:column;justify-content:center;padding:24px;z-index:50}
+.lock h2{color:var(--dore);font-size:20px;margin:0 0 6px}
+.lock p{font-size:14px;color:#C9D6E8;line-height:1.45}
+.dev{background:#123A6E;border:1px dashed var(--dore);border-radius:10px;padding:12px;text-align:center;font-size:19px;letter-spacing:2px;font-weight:700;color:#fff;margin:14px 0}
+input{width:100%;padding:14px;border-radius:10px;border:none;font-size:18px;text-align:center;letter-spacing:3px;text-transform:uppercase}
+button{width:100%;padding:15px;margin-top:12px;border:none;border-radius:12px;background:var(--dore);color:var(--ble);font-size:17px;font-weight:700}
+button.ghost{background:transparent;color:var(--dore);border:1px solid rgba(242,179,61,.5)}
+.tag{display:inline-block;font-size:11px;letter-spacing:1.5px;color:var(--teal);font-weight:700;text-transform:uppercase}
+.q{font-size:18px;font-weight:600;line-height:1.35;margin:8px 0 14px}
+.opts{display:grid;gap:9px}
+.opt{padding:13px;border:1px solid var(--line);border-radius:11px;background:#fff;font-size:15px}
+.opt.sel{border-color:var(--teal);background:#E8F6F7}
+.answer{display:flex;gap:9px}
+.answer input{letter-spacing:0;font-size:20px;border:1px solid var(--line);background:#fff;color:var(--ink)}
+.fb{margin-top:12px;padding:12px;border-radius:10px;font-size:15px;font-weight:600}
+.ok{background:#E8F6F7;color:#0B6B72}
+.no{background:#FCEDEB;color:#A3372C}
+.bar{height:8px;background:#EDE6D6;border-radius:6px;overflow:hidden;margin:10px 0 4px}
+.bar i{display:block;height:100%;background:var(--teal);width:0}
+.meta{display:flex;justify-content:space-between;font-size:12px;color:#5A6B82}
+.help{font-size:12px;color:#5A6B82;line-height:1.5}
+h3{font-size:15px;margin:18px 0 6px;color:var(--ble)}
+</style>
+</head>
+<body>
+
+<div class="lock" id="lock">
+  <h2>Ti Kòb — Egzèsis</h2>
+  <p>Aplikasyon sa a fèt pou yon sèl telefòn. Pou louvri l, ou bezwen kòd ou achte a (100 goud).</p>
+  <p>Premye fwa: voye kòd aparèy ki anba a sou WhatsApp +509 3551-9867, peye 100 goud sou MonCash 3994-7674 oswa NatCash 3551-9867, epi n ap voye kòd louvri a.</p>
+  <div class="dev" id="dev">TKB-0000-0000</div>
+  <input id="code" inputmode="text" autocomplete="off" placeholder="KÒD LOUVRI">
+  <button onclick="unlock()">Louvri</button>
+  <button class="ghost" onclick="copyDev()">Kopye kòd aparèy la</button>
+  <p id="err" style="color:#FFB4A8;font-size:13px;margin-top:10px"></p>
+</div>
+
+<main id="app" style="display:none">
+  <h1>Ti Kòb — Egzèsis</h1>
+  <div class="sub">Konte · chanj · benefis · antre ak soti</div>
+  <div class="bar"><i id="bar"></i></div>
+  <div class="meta"><span id="pos">Kesyon 1</span><span id="score">0 bon</span></div>
+
+  <div class="card" id="card">
+    <span class="tag" id="tag">Konte</span>
+    <div class="q" id="q"></div>
+    <div class="opts" id="opts"></div>
+    <div class="answer" id="ans" style="display:none">
+      <input id="num" inputmode="numeric" placeholder="Repons" onkeydown="if(event.key==='Enter')checkNum()">
+      <button style="width:46%;margin:0" onclick="checkNum()">Verifye</button>
+    </div>
+    <div id="fb"></div>
+    <button id="next" style="display:none" onclick="nextQ()">Kesyon apre</button>
+  </div>
+
+  <button class="ghost" style="color:var(--ble);border-color:var(--line)" onclick="restart()">Rekòmanse</button>
+
+  <h3>Kijan pou enstale sou telefòn</h3>
+  <p class="help">Louvri fichye a nan Chrome, peze meni an (⋮) epi « Ajoute nan ekran akèy ». Apre sa li mache san entènèt.</p>
+  <h3>Kòd aparèy ou</h3>
+  <p class="help" id="dev2"></p>
+</main>
+
+<script>
+const Q = [{"t":"Konte","q":"3 pyès 100 goud + 2 pyès 25 goud = ?","r":350},{"t":"Konte","q":"5 biyè 50 goud = ?","r":250},{"t":"Konte","q":"2 biyè 250 goud + 1 biyè 100 goud = ?","r":600},{"t":"Konte","q":"4 biyè 100 goud + 6 pyès 25 goud = ?","r":550},{"t":"Konte","q":"1 biyè 500 goud + 3 biyè 100 goud = ?","r":800},{"t":"Konte","q":"3 biyè 250 goud + 2 biyè 50 goud = ?","r":850},{"t":"Chanj","q":"Ou peye ak 500 goud, achte 350 goud. Chanj = ?","r":150},{"t":"Chanj","q":"Ou peye ak 1 000 goud, achte 725 goud. Chanj = ?","r":275},{"t":"Chanj","q":"Ou peye ak 250 goud, achte 180 goud. Chanj = ?","r":70},{"t":"Chanj","q":"Ou peye ak 500 goud, achte 425 goud. Chanj = ?","r":75},{"t":"Chanj","q":"Ou peye ak 200 goud, achte 135 goud. Chanj = ?","r":65},{"t":"Chanj","q":"Ou peye ak 1 000 goud, achte 950 goud. Chanj = ?","r":50},{"t":"Benefis","q":"Ou achte yon panyen 400 goud, ou vann li 600 goud. Benefis = ?","r":200},{"t":"Benefis","q":"Pri revyen 250 goud, pri vant 400 goud. Benefis = ?","r":150},{"t":"Benefis","q":"Pri revyen 900 goud, pri vant 1 200 goud. Benefis = ?","r":300},{"t":"Benefis","q":"Pri revyen 120 goud, pri vant 180 goud. Benefis = ?","r":60},{"t":"Benefis","q":"Pri revyen 1 000 goud, pri vant 1 000 goud. Benefis = ?","r":0},{"t":"Benefis","q":"Ou achte 3 savon 75 goud chak. Konbyen ou depanse?","r":225},{"t":"Antre ak soti","q":"Ou gen 500 goud, ou depanse 275 goud. Konbyen ki rete?","r":225},{"t":"Antre ak soti","q":"Ou vann 5 gode ji 50 goud chak. Konbyen ou pran?","r":250},{"t":"Antre ak soti","q":"Ou vann 6 biskwit 25 goud chak. Konbyen ou pran?","r":150},{"t":"Antre ak soti","q":"Ou vann 4 sache dlo 15 goud chak. Konbyen ou pran?","r":60},{"t":"Antre ak soti","q":"12 mango pataje bay 3 timoun. Chak Timoun jwenn konbyen?","r":4},{"t":"Antre ak soti","q":"Ou gen 800 goud, ou depanse 350 epi ou pran 200. Konbyen ou gen kounye a?","r":650},{"t":"Chwazi","q":"Ki sa ki \"benefis\"?","o":["Lajan ou pran an tout","Sa ki rete lè ou retire pri revyen nan pri vant","Lajan ou prete","Pri kliyan peye"],"r":1},{"t":"Chwazi","q":"Anvan ou achte pou revann, sa pou w fè an premye?","o":["Achte an gwo san kalkile","Konpare pri ak sa moun ka peye","Prete lajan","Vann pi vit pase vwazen ou"],"r":1},{"t":"Chwazi","q":"Ou gen 300 goud sèlman. Ki pi bon desizyon?","o":["Achte tout nan yon sèl bagay","Kòmanse ak yon ti kantite epi mezire vant","Mande yon prè","Kite biznis la"],"r":1},{"t":"Chwazi","q":"Ki sa ki pi enpòtan chak swa nan yon ti biznis?","o":["Konte antre, soti ak rès","Kache lajan an","Achte plis san konte","Sispann vann"],"r":0},{"t":"Chwazi","q":"Yon kliyan pa gen chanj. Sa pou w fè?","o":["Kenbe lajan l","Di l chanj lan ap vini epi ba li l","Refize l","Vann pi chè"],"r":1},{"t":"Chwazi","q":"Ki risk pou evite lè w vann manje?","o":["Vann twò bon mache","Vann manje ki pa fre","Gen anpil kliyan","Fè bon jan","Kenbe kont"],"r":1}];
+const SALT = "DGG-TIKOB-2026";
+function hash(s){let x=5381;for(let i=0;i<s.length;i++){x=((x<<5)+x+s.charCodeAt(i))>>>0;}return x>>>0;}
+function expected(dev){const a=hash(dev+SALT).toString(36).toUpperCase().padStart(7,'0');const b=hash(SALT+dev+"x").toString(36).toUpperCase().padStart(7,'0');return a.slice(-3)+"-"+b.slice(-3);}
+function genDev(){const r=()=>Math.random().toString(36).slice(2,6).toUpperCase();return "TKB-"+r()+"-"+r();}
+function norm(c){return (c||"").toUpperCase().replace(/[^A-Z0-9]/g,"");}
+let dev=null;
+try{dev=localStorage.getItem("tk_dev");}catch(e){}
+if(!dev){
+  try{dev=genDev();localStorage.setItem("tk_dev",dev);}catch(e){
+    const f=[navigator.userAgent,screen.width+"x"+screen.height,navigator.language,new Date().getTimezoneOffset()].join("|");
+    dev="TKB-"+hash(f+"a").toString(36).toUpperCase().padStart(4,"0").slice(-4)+"-"+hash(f+"b").toString(36).toUpperCase().padStart(4,"0").slice(-4);
+  }
+}
+document.getElementById("dev").textContent=dev;
+document.getElementById("dev2").textContent=dev;
+function copyDev(){navigator.clipboard&&navigator.clipboard.writeText(dev);document.getElementById("err").textContent="Kopye. Voye l sou WhatsApp +509 3551-9867.";}
+function unlock(){
+  const v=norm(document.getElementById("code").value);
+  if(v===norm(expected(dev))){try{localStorage.setItem("tk_ok","1");}catch(e){}start();}
+  else{document.getElementById("err").textContent="Kòd la pa bon. Verifye l epi eseye ankò.";}
+}
+setTimeout(function(){if(location.hash==="#demo"){start();}else{try{if(localStorage.getItem("tk_ok")==="1"){start();}}catch(e){}}},0);
+
+let i=0,bon=0,answered=false;
+function start(){
+  document.getElementById("lock").style.display="none";
+  document.getElementById("app").style.display="block";
+  i=0;bon=0;render();
+}
+function render(){
+  answered=false;
+  const q=Q[i];
+  document.getElementById("tag").textContent=q.t;
+  document.getElementById("q").textContent=q.q;
+  document.getElementById("fb").textContent="";
+  document.getElementById("next").style.display="none";
+  document.getElementById("pos").textContent="Kesyon "+(i+1)+" / "+Q.length;
+  document.getElementById("score").textContent=bon+" bon";
+  document.getElementById("bar").style.width=((i)/Q.length*100)+"%";
+  const opts=document.getElementById("opts"), ans=document.getElementById("ans"), num=document.getElementById("num");
+  opts.innerHTML="";num.value="";
+  if(q.o){
+    ans.style.display="none";opts.style.display="grid";
+    q.o.forEach((o,k)=>{
+      const d=document.createElement("div");
+      d.className="opt";d.textContent=o;
+      d.onclick=()=>{
+        if(answered)return;answered=true;
+        [...opts.children].forEach(c=>c.classList.remove("sel"));
+        d.classList.add("sel");
+        const good=(k===q.r);
+        if(good)bon++;
+        fb(good, good?"Bon repons.":"Pa bon. Repons lan se: "+q.o[q.r]);
+        document.getElementById("score").textContent=bon+" bon";
+      };
+      opts.appendChild(d);
+    });
+  }else{
+    ans.style.display="flex";opts.style.display="none";
+  }
+}
+function checkNum(){
+  if(answered)return;
+  const q=Q[i], v=parseInt(document.getElementById("num").value.replace(/[^0-9]/g,""),10);
+  if(isNaN(v))return;
+  answered=true;
+  const good=(v===q.r);
+  if(good)bon++;
+  fb(good, good?"Bon repons.":"Pa bon. Repons lan se: "+q.r+" goud.");
+  document.getElementById("score").textContent=bon+" bon";
+}
+function fb(good,msg){
+  const f=document.getElementById("fb");
+  f.className="fb "+(good?"ok":"no");f.textContent=msg;
+  document.getElementById("next").style.display="block";
+  document.getElementById("next").textContent=(i===Q.length-1)?"Wè rezilta a":"Kesyon apre";
+}
+function nextQ(){
+  if(i===Q.length-1){
+    document.getElementById("card").innerHTML='<span class="tag">Rezilta</span><div class="q">Ou gen '+bon+' bon sou '+Q.length+'.</div><p class="help">'+(bon>=Q.length*0.8?"Bravò! Ou ka kòmanse yon ti biznis ak sa ou konnen.":"Repase paj kalkil yo nan liv Ti kòb, epi eseye ankò.")+'</p><button onclick="restart()">Rekòmanse</button>';
+    return;
+  }
+  i++;render();
+}
+function restart(){location.reload();}
+</script>
+</body>
+</html>
