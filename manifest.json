@@ -1,0 +1,9 @@
+{
+  "name": "Ti Kòb — Egzèsis",
+  "short_name": "Ti Kòb",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#FFFBF2",
+  "theme_color": "#0B2C5A",
+  "icons": [{"src": "icon.svg", "sizes": "any", "type": "image/svg+xml"}]
+}
